@@ -28,7 +28,7 @@ header h1 { font-size:18px; margin:0 8px 0 0; }
 header .count, header .who { color:var(--muted); }
 header .who { font-size:12px; }
 header .spacer { flex:1; }
-.btn { border:1px solid var(--line); background:var(--panel); border-radius:8px; padding:7px 12px; }
+.btn { border:1px solid var(--line); background:var(--panel); border-radius:8px; padding:7px 12px; white-space:nowrap; }
 .btn:hover:not(:disabled) { border-color:var(--muted); }
 .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
 .btn.danger { color:var(--danger); }
@@ -93,6 +93,12 @@ dialog::backdrop { background:rgba(0,0,0,.5); }
 .tag-input { display:flex; flex-wrap:wrap; gap:6px; padding:6px; border:1px solid var(--line); border-radius:8px; background:var(--bg); }
 .tag-input input { border:0; background:transparent; outline:none; flex:1; min-width:120px; padding:3px; }
 .suggest { margin-top:6px; }
+.checks { display:flex; flex-wrap:wrap; gap:8px; }
+.form .checks label { display:flex; align-items:center; gap:6px; margin:0; padding:6px 12px; border:1px solid var(--line);
+  border-radius:8px; background:var(--bg); color:var(--text); font-size:14px; cursor:pointer; }
+.field .checks input { width:18px; height:18px; margin:0; accent-color:var(--accent); }
+.chip.check { background:var(--accent); color:#fff; }
+.card .sub { font-size:12px; }
 .detail-gallery .main-img { width:100%; max-height:60vh; object-fit:contain; background:#000; border-radius:10px; display:block; }
 .detail-gallery .thumbs { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
 .detail-gallery .thumbs img { width:60px; height:60px; object-fit:cover; border-radius:6px; cursor:pointer; opacity:.6; border:2px solid transparent; }
@@ -160,17 +166,16 @@ dialog::backdrop { background:rgba(0,0,0,.5); }
         <button data-v="" class="on">すべて</button><button data-v="日本">日本人のみ</button><button data-v="外国">外国人のみ</button>
       </div>
     </div>
-    <div><h3>性別</h3>
-      <div class="seg" id="genderSeg">
-        <button data-v="" class="on">すべて</button><button data-v="女性">女性</button><button data-v="男性">男性</button><button data-v="その他">他</button>
-      </div>
-    </div>
+    <div class="field"><h3>学校</h3><select id="fSchool"></select></div>
+    <div class="field"><h3>部活</h3><select id="fClub"></select></div>
+    <div class="field"><h3>学年</h3><select id="fGrade"></select></div>
     <div class="field"><h3>年齢</h3>
       <div class="range"><input type="number" id="ageMin" placeholder="下限"> 〜 <input type="number" id="ageMax" placeholder="上限"></div>
     </div>
     <div class="field"><h3>身長 (cm)</h3>
       <div class="range"><input type="number" id="hMin" placeholder="下限"> 〜 <input type="number" id="hMax" placeholder="上限"></div>
     </div>
+    <div><h3>チェック（選択した項目すべてにチェックがある人）</h3><div class="chips" id="checkFilter"></div></div>
     <div><h3>タグ（選択したタグをすべて含む人）</h3><div class="chips" id="tagFilter"></div></div>
     <button class="btn" id="resetBtn">条件をリセット</button>
   </aside>
@@ -195,14 +200,19 @@ dialog::backdrop { background:rgba(0,0,0,.5); }
         <div class="field"><label>生年月日（入力すると年齢を自動計算）</label><input type="date" name="birthday"></div>
         <div class="field"><label>年齢（生年月日が不明な場合）</label><input type="number" name="age" min="0" max="120"></div>
         <div class="field"><label>身長 (cm)</label><input type="number" name="height" step="0.1"></div>
-        <div class="field"><label>性別</label>
-          <select name="gender"><option value="">未設定</option><option>女性</option><option>男性</option><option>その他</option></select></div>
         <div class="field"><label>日本人 / 外国人</label>
           <select name="nationalityType"><option value="">未設定</option><option value="日本">日本人</option><option value="外国">外国人</option></select></div>
         <div class="field"><label>国籍・出身国</label><input name="country" placeholder="例: 韓国、アメリカ"></div>
         <div class="field"><label>出身地・活動地域</label><input name="hometown"></div>
-        <div class="field"><label>所属（学校・チーム・事務所）</label><input name="affiliation"></div>
+        <div class="field"><label>学校（過去に登録した学校から選べます）</label><input name="school" list="schoolList" autocomplete="off"></div>
+        <div class="field"><label>部活</label><input name="club" list="clubList" autocomplete="off"></div>
+        <div class="field"><label>学年</label><select name="grade"></select></div>
+        <div class="field"><label>その他の所属（チーム・事務所）</label><input name="affiliation"></div>
         <div class="field"><label>フォロワー数</label><input type="number" name="followers" min="0"></div>
+        <div class="field full"><label>チェックリスト</label>
+          <div class="checks" id="checkEdit"></div>
+          <div class="range" style="margin-top:8px"><input id="checkText" placeholder="チェック項目を追加"><button type="button" class="btn" id="checkAddBtn">追加</button></div>
+        </div>
         <div class="field full"><label>ジャンル・タグ（Enterで追加）</label>
           <div class="tag-input" id="tagEdit"><input id="tagText" placeholder="例: インフルエンサー"></div>
           <div class="chips suggest" id="tagSuggest"></div>
@@ -217,6 +227,8 @@ dialog::backdrop { background:rgba(0,0,0,.5); }
     </div>
   </form>
 </dialog>
+<datalist id="schoolList"></datalist>
+<datalist id="clubList"></datalist>
 
 <!-- 詳細ダイアログ -->
 <dialog id="viewDlg">
@@ -233,6 +245,7 @@ dialog::backdrop { background:rgba(0,0,0,.5); }
 <script src="config.js"></script>
 <script>
 const PRESET_TAGS = ['インフルエンサー', '部活', '選手', 'モデル', 'アイドル', '学生', '社会人', 'YouTuber', 'TikToker'];
+const GRADES = ['小学生', '中1', '中2', '中3', '高1', '高2', '高3', '大1', '大2', '大3', '大4', '専門', '社会人', 'その他'];
 const BUCKET = 'photos';
 const URL_TTL = 3600;  // 署名付きURLの有効期間(秒)
 
@@ -243,15 +256,17 @@ const sb = configured ? supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANO
 // ---- DB 行 <-> アプリ内オブジェクト ----
 const fromRow = r => ({
   id: r.id, name: r.name, kana: r.kana || '', instagram: r.instagram || '', birthday: r.birthday || '',
-  age: r.age, height: r.height == null ? null : +r.height, gender: r.gender || '',
+  age: r.age, height: r.height == null ? null : +r.height,
   nationalityType: r.nationality_type || '', country: r.country || '', hometown: r.hometown || '',
+  school: r.school || '', club: r.club || '', grade: r.grade || '', checks: r.checks || [],
   affiliation: r.affiliation || '', followers: r.followers, tags: r.tags || [], photos: r.photos || [],
   memo: r.memo || '', createdAt: Date.parse(r.created_at),
 });
 const toRow = p => ({
   id: p.id, name: p.name, kana: p.kana || null, instagram: p.instagram || null, birthday: p.birthday || null,
-  age: p.age ?? null, height: p.height ?? null, gender: p.gender || null, nationality_type: p.nationalityType || null,
+  age: p.age ?? null, height: p.height ?? null, nationality_type: p.nationalityType || null,
   country: p.country || null, hometown: p.hometown || null, affiliation: p.affiliation || null,
+  school: p.school || null, club: p.club || null, grade: p.grade || null, checks: p.checks || [],
   followers: p.followers ?? null, tags: p.tags || [], photos: p.photos || [], memo: p.memo || null,
 });
 
@@ -264,7 +279,24 @@ const api = {
   async upload(path, blob) { ok(await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg' })); },
   async removeFiles(paths) { if (paths.length) ok(await sb.storage.from(BUCKET).remove(paths)); },
   async signedUrls(paths) { return ok(await sb.storage.from(BUCKET).createSignedUrls(paths, URL_TTL)); },
+  async choices() { return ok(await sb.from('choices').select('kind,value').order('created_at')); },
+  async addChoices(rows) { if (rows.length) ok(await sb.from('choices').upsert(rows, { onConflict: 'kind,value', ignoreDuplicates: true })); },
 };
+
+// 過去に入力した学校・部活、チェックリストの項目
+let choices = { school: [], club: [], check: [] };
+function optionsOf(kind) {
+  const s = new Set(choices[kind]);
+  people.forEach(p => kind === 'check' ? p.checks.forEach(c => s.add(c)) : p[kind] && s.add(p[kind]));
+  const list = [...s];
+  return kind === 'check' ? list : list.sort((a, b) => a.localeCompare(b, 'ja'));
+}
+async function rememberChoices(p) {
+  const rows = [['school', p.school], ['club', p.club], ...p.checks.map(c => ['check', c])]
+    .filter(([k, v]) => v && !choices[k].includes(v));
+  await api.addChoices(rows.map(([kind, value]) => ({ kind, value })));
+  rows.forEach(([k, v]) => choices[k].push(v));
+}
 
 // 写真の表示用URLキャッシュ（期限切れ前に取り直す）
 const urls = new Map();
@@ -279,7 +311,8 @@ async function ensureUrls(paths) {
 const urlOf = path => urls.get(path)?.url || '';
 
 let people = [];
-const filter = { q: '', nat: '', gender: '', ageMin: null, ageMax: null, hMin: null, hMax: null, tags: new Set() };
+const emptyFilter = () => ({ q: '', nat: '', school: '', club: '', grade: '', ageMin: null, ageMax: null, hMin: null, hMax: null, checks: new Set(), tags: new Set() });
+const filter = emptyFilter();
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
@@ -341,7 +374,10 @@ $('#logoutBtn').onclick = () => sb.auth.signOut();
 async function load() {
   $('#grid').innerHTML = '<div class="empty">読み込み中…</div>';
   try {
-    people = await api.list();
+    const [list, ch] = await Promise.all([api.list(), api.choices()]);
+    people = list;
+    choices = { school: [], club: [], check: [] };
+    ch.forEach(c => choices[c.kind]?.push(c.value));
     await ensureUrls(people.map(p => p.photos[0]));
     render();
   } catch (err) {
@@ -354,10 +390,11 @@ $('#reloadBtn').onclick = load;
 function render() {
   const q = filter.q.toLowerCase();
   let list = people.filter(p => {
-    if (q && ![p.name, p.kana, p.instagram, p.memo, p.affiliation, p.hometown, p.country, ...(p.tags || [])]
+    if (q && ![p.name, p.kana, p.instagram, p.memo, p.affiliation, p.school, p.club, p.grade, p.hometown, p.country, ...p.tags]
       .join(' ').toLowerCase().includes(q)) return false;
     if (filter.nat && p.nationalityType !== filter.nat) return false;
-    if (filter.gender && p.gender !== filter.gender) return false;
+    for (const k of ['school', 'club', 'grade']) if (filter[k] && p[k] !== filter[k]) return false;
+    for (const c of filter.checks) if (!p.checks.includes(c)) return false;
     const a = ageOf(p);
     if (filter.ageMin != null && (a == null || a < filter.ageMin)) return false;
     if (filter.ageMax != null && (a == null || a > filter.ageMax)) return false;
@@ -381,21 +418,40 @@ function render() {
   $('#count').textContent = `${list.length} / ${people.length} 人`;
   $('#grid').innerHTML = list.length ? list.map(p => {
     const a = ageOf(p), ig = igHandle(p.instagram), src = urlOf(p.photos[0]);
-    const meta = [a != null && `${a}歳`, p.height && `${p.height}cm`, p.gender, p.nationalityType && (p.nationalityType === '日本' ? '日本人' : (p.country || '外国人'))].filter(Boolean).join(' / ');
+    const meta = [a != null && `${a}歳`, p.height && `${p.height}cm`, p.nationalityType && (p.nationalityType === '日本' ? '日本人' : (p.country || '外国人'))].filter(Boolean).join(' / ');
+    const sub = [p.school, p.grade, p.club].filter(Boolean).join(' / ');
     return `<div class="card" data-id="${p.id}">
       <div class="ph">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : '👤'}${p.photos.length > 1 ? `<span class="n">${p.photos.length}枚</span>` : ''}</div>
       <div class="body">
         <div class="name">${esc(p.name)}</div>
         ${ig ? `<a class="ig" href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener" onclick="event.stopPropagation()">@${esc(ig)}</a>` : ''}
         <div class="meta">${esc(meta) || '&nbsp;'}</div>
-        <div class="chips">${(p.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>
+        ${sub ? `<div class="sub">${esc(sub)}</div>` : ''}
+        <div class="chips">${p.checks.map(c => `<span class="chip check">${esc(c)}</span>`).join('')}${p.tags.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>
       </div></div>`;
   }).join('') : `<div class="empty">${people.length ? '条件に合う人物がいません' : 'まだ誰も登録されていません。「＋ 新規登録」から追加してください。'}</div>`;
 
+  fillSelect($('#fSchool'), optionsOf('school'), filter.school);
+  fillSelect($('#fClub'), optionsOf('club'), filter.club);
+  fillSelect($('#fGrade'), GRADES, filter.grade);
+  $('#schoolList').innerHTML = optionsOf('school').map(v => `<option value="${esc(v)}">`).join('');
+  $('#clubList').innerHTML = optionsOf('club').map(v => `<option value="${esc(v)}">`).join('');
+  $('#checkFilter').innerHTML = optionsOf('check').map(c => `<button class="chip ${filter.checks.has(c) ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
   $('#tagFilter').innerHTML = allTags().map(t => `<button class="chip ${filter.tags.has(t) ? 'on' : ''}" data-t="${esc(t)}">${esc(t)}</button>`).join('');
 }
 
+function fillSelect(sel, values, cur, emptyLabel = 'すべて') {
+  sel.innerHTML = `<option value="">${emptyLabel}</option>` +
+    values.map(v => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(v)}</option>`).join('');
+}
+
 // ---- フィルタ操作 ----
+for (const [id, k] of [['#fSchool', 'school'], ['#fClub', 'club'], ['#fGrade', 'grade']])
+  $(id).onchange = e => { filter[k] = e.target.value; render(); };
+$('#checkFilter').onclick = e => {
+  const c = e.target.closest('[data-c]')?.dataset.c; if (!c) return;
+  filter.checks.has(c) ? filter.checks.delete(c) : filter.checks.add(c); render();
+};
 $('#q').oninput = e => { filter.q = e.target.value; render(); };
 for (const k of ['ageMin', 'ageMax', 'hMin', 'hMax'])
   $('#' + k).oninput = e => { filter[k] = num(e.target.value); render(); };
@@ -406,16 +462,16 @@ function segBind(id, key) {
     filter[key] = b.dataset.v; render();
   };
 }
-segBind('#natSeg', 'nat'); segBind('#genderSeg', 'gender');
+segBind('#natSeg', 'nat');
 $('#tagFilter').onclick = e => {
   const t = e.target.closest('[data-t]')?.dataset.t; if (!t) return;
   filter.tags.has(t) ? filter.tags.delete(t) : filter.tags.add(t); render();
 };
 $('#sort').onchange = render;
 $('#resetBtn').onclick = () => {
-  Object.assign(filter, { q: '', nat: '', gender: '', ageMin: null, ageMax: null, hMin: null, hMax: null, tags: new Set() });
+  Object.assign(filter, emptyFilter());
   ['#q', '#ageMin', '#ageMax', '#hMin', '#hMax'].forEach(s => $(s).value = '');
-  ['#natSeg', '#genderSeg'].forEach(s => $(s).querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === 0)));
+  $('#natSeg').querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === 0));
   render();
 };
 $('#grid').onclick = e => { const c = e.target.closest('.card'); if (c) openView(c.dataset.id); };
@@ -433,10 +489,13 @@ async function openView(id) {
     ['インスタ', ig && `<a href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener" style="color:var(--accent)">@${esc(ig)}</a>`],
     ['年齢', a != null && esc(`${a}歳${p.birthday ? `（${p.birthday}生）` : ''}`)],
     ['身長', p.height && esc(p.height + 'cm')],
-    ['性別', esc(p.gender)],
     ['国籍', esc([p.nationalityType && (p.nationalityType === '日本' ? '日本人' : '外国人'), p.country].filter(Boolean).join(' / '))],
     ['出身・地域', esc(p.hometown)],
-    ['所属', esc(p.affiliation)],
+    ['学校', esc(p.school)],
+    ['学年', esc(p.grade)],
+    ['部活', esc(p.club)],
+    ['その他の所属', esc(p.affiliation)],
+    ['チェック', p.checks.length && `<div class="chips">${p.checks.map(c => `<span class="chip check">${esc(c)}</span>`).join('')}</div>`],
     ['フォロワー', p.followers != null && esc(p.followers.toLocaleString())],
     ['タグ', p.tags.length && `<div class="chips">${p.tags.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>`],
     ['メモ', esc(p.memo)],
@@ -465,18 +524,21 @@ $('#delBtn').onclick = async () => {
 
 // ---- 編集 ----
 // editPhotos の要素: 保存済み {path} / 未アップロード {blob, preview}
-let editing = null, editPhotos = [], editTags = [];
+let editing = null, editPhotos = [], editTags = [], editCheckItems = [], editChecks = new Set();
+fillSelect($('#editForm').elements.grade, GRADES, '', '未設定');
 function openEdit(p) {
   editing = p || null;
   editPhotos = (p?.photos || []).map(path => ({ path }));
   editTags = [...(p?.tags || [])];
+  editChecks = new Set(p?.checks || []);
+  editCheckItems = [...new Set([...optionsOf('check'), ...editChecks])];
   const f = $('#editForm');
   f.reset();
-  for (const k of ['name', 'kana', 'instagram', 'birthday', 'age', 'height', 'gender', 'nationalityType', 'country', 'hometown', 'affiliation', 'followers', 'memo'])
+  for (const k of ['name', 'kana', 'instagram', 'birthday', 'age', 'height', 'nationalityType', 'country', 'hometown', 'school', 'club', 'grade', 'affiliation', 'followers', 'memo'])
     f.elements[k].value = p?.[k] ?? '';
   $('#editTitle').textContent = p ? '編集' : '新規登録';
   $('#saveStatus').textContent = '';
-  renderPhotoEdit(); renderTagEdit();
+  renderPhotoEdit(); renderTagEdit(); renderCheckEdit();
   $('#editDlg').showModal();
 }
 $('#addBtn').onclick = () => openEdit(null);
@@ -542,6 +604,21 @@ $('#tagText').onkeydown = e => {
 $('#tagEdit').onclick = e => { const i = e.target.dataset.rm; if (i != null) { editTags.splice(+i, 1); renderTagEdit(); } else $('#tagText').focus(); };
 $('#tagSuggest').onclick = e => { const t = e.target.dataset.add; if (t) addTag(t); };
 
+function renderCheckEdit() {
+  $('#checkEdit').innerHTML = editCheckItems.map(c =>
+    `<label><input type="checkbox" value="${esc(c)}" ${editChecks.has(c) ? 'checked' : ''}>${esc(c)}</label>`).join('');
+}
+$('#checkEdit').onchange = e => { const v = e.target.value; e.target.checked ? editChecks.add(v) : editChecks.delete(v); };
+function addCheckItem() {
+  const v = $('#checkText').value.trim(); $('#checkText').value = '';
+  if (!v) return;
+  if (!editCheckItems.includes(v)) editCheckItems.push(v);
+  editChecks.add(v);
+  renderCheckEdit();
+}
+$('#checkAddBtn').onclick = addCheckItem;
+$('#checkText').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addCheckItem(); } };
+
 // 新しい写真をアップロードして、保存済みパスの配列を返す
 async function uploadPhotos(id, items, onProgress) {
   const paths = [];
@@ -567,10 +644,13 @@ $('#editForm').onsubmit = async e => {
     const saved = await api.save({
       id, name: f.name.value.trim(), kana: f.kana.value.trim(), instagram: igHandle(f.instagram.value),
       birthday: f.birthday.value, age: num(f.age.value), height: num(f.height.value),
-      gender: f.gender.value, nationalityType: f.nationalityType.value, country: f.country.value.trim(),
-      hometown: f.hometown.value.trim(), affiliation: f.affiliation.value.trim(), followers: num(f.followers.value),
+      nationalityType: f.nationalityType.value, country: f.country.value.trim(), hometown: f.hometown.value.trim(),
+      school: f.school.value.trim(), club: f.club.value.trim(), grade: f.grade.value,
+      checks: editCheckItems.filter(c => editChecks.has(c)),
+      affiliation: f.affiliation.value.trim(), followers: num(f.followers.value),
       tags: editTags, photos, memo: f.memo.value,
     });
+    await rememberChoices(saved).catch(console.error);
     const removed = (editing?.photos || []).filter(p => !photos.includes(p));
     api.removeFiles(removed).catch(console.error);
     await ensureUrls(saved.photos);

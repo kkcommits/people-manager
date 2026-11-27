@@ -66,3 +66,27 @@ create policy "members update photos" on storage.objects
 drop policy if exists "members delete photos" on storage.objects;
 create policy "members delete photos" on storage.objects
   for delete to authenticated using (bucket_id = 'photos');
+
+-- ==== 追加（2026-11）: 学校・部活・学年・チェックリスト ====
+alter table public.people add column if not exists school text;
+alter table public.people add column if not exists club   text;
+alter table public.people add column if not exists grade  text;
+alter table public.people add column if not exists checks text[] not null default '{}';
+
+-- 過去に入力した学校・部活と、チェックリストの項目を保存しておく表
+create table if not exists public.choices (
+  kind       text not null check (kind in ('school', 'club', 'check')),
+  value      text not null,
+  created_at timestamptz not null default now(),
+  primary key (kind, value)
+);
+
+grant select, insert, update, delete on public.choices to authenticated;
+alter table public.choices enable row level security;
+
+drop policy if exists "members can do everything" on public.choices;
+create policy "members can do everything" on public.choices
+  for all to authenticated using (true) with check (true);
+
+insert into public.choices (kind, value) values ('check', 'ネカ'), ('check', '♨️')
+on conflict do nothing;
